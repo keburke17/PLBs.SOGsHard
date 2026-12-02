@@ -171,7 +171,7 @@ GameSheet is a Next.js/RSC app with no clean REST JSON. All parsers live in `upd
 - **game pages** render each tab's content server-side from a `?tab=` query param (`lineups`, `box-score`, `play-by-play`) — not a path segment. `?tab=lineups` is the roster source; the box score lists only players who recorded a point.
 - **standings** rows have a blank leading rank cell — drop leading empty cells or every stat shifts one column.
 - **`/games?filter[status]=completed`** is the authoritative result source; **`…=scheduled`** is upcoming-only. Both visitor-first. Layout depends on viewport width (table vs cards) — see the 2026-10-01 status.
-- Results/history: the game merge **preserves cached games** (never drops old ones). `sanitize_games()` discards field-shift artifacts and de-dupes.
+- Results/history: the game merge **preserves cached played games** (never drops a result). Cached *unplayed* games dated from today through the last date the run's scheduled view / team page listed are replaced by the fresh scrape: the league reissued the schedule ~11/22/2026 (new game numbers, times, rinks, some opponents), and the old keep-everything merge left both versions on the site. `sanitize_games()` discards field-shift artifacts and de-dupes.
 
 ## Data integrity rules
 

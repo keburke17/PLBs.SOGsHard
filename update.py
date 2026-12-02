@@ -1077,15 +1077,37 @@ def main():
         return f"{g['date']}|{teams[0]}|{teams[1]}"
 
     old_games  = season.get("schedule", [])
-    merged_map = {game_key(g): g for g in old_games}
+
+    # The league can reissue the schedule (new game numbers, times, rinks and
+    # even opponents). Within the window this run actually saw — today through
+    # the last date the scheduled view / team page listed — the fresh scrape is
+    # the whole truth for unplayed games, so cached unplayed games there are
+    # dropped instead of lingering as duplicates or with stale times. Unplayed
+    # games before today (awaiting a score) and beyond the window are kept.
+    today   = str(date.today())
+    horizon = max((g["date"] for g in all_games + plb_games if g.get("date")),
+                  default=None)
+
+    def stale_upcoming(g):
+        return (horizon is not None and not g.get("result")
+                and today <= g.get("date", "") <= horizon)
+
+    dropped = [g for g in old_games if stale_upcoming(g)]
+    merged_map = {game_key(g): g for g in old_games if not stale_upcoming(g)}
 
     for g in plb_scored:                          # scores page wins for completed games
         merged_map[game_key(g)] = g
 
-    for g in plb_games:                           # schedule page adds new upcoming games
+    for g in plb_games:                           # fresh upcoming games win over cached unplayed ones
         k = game_key(g)
-        if k not in merged_map:
+        if k not in merged_map or not merged_map[k].get("result"):
             merged_map[k] = g
+
+    fresh_keys = {game_key(g) for g in plb_games}
+    gone = [g for g in dropped if game_key(g) not in fresh_keys]
+    for g in gone:
+        print(f"    removed from schedule (no longer listed): {g['date']} "
+              f"{g.get('away_team')} @ {g.get('home_team')} (#{g.get('gm_num')})")
 
     merged = sorted(merged_map.values(), key=lambda g: g["date"])
     merged = sanitize_games(merged)   # drop shifted-field rows, collapse dupes
